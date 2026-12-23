@@ -1,0 +1,33 @@
+#!/bin/bash
+
+fail() {
+    printf '%s\n' "$*" >&2
+    if [[ -n ${TRIM_TEMP_LOGFILE:-} ]]; then printf '%s\n' "$*" > "$TRIM_TEMP_LOGFILE"; fi
+    exit 1
+}
+
+valid_port() { [[ $1 =~ ^[1-9][0-9]{3,4}$ ]] && (( $1 >= 1024 && $1 <= 65535 )); }
+
+validate_ports() {
+    valid_port "${wizard_panel_port:-}" || fail '面板端口无效；请填入 1024 到 65535。'
+    [[ $wizard_panel_port != 4941 ]] || fail '面板端口不能使用本机 Agent 的回环管理端口 4941。'
+}
+
+check_identity() {
+    [[ ${TRIM_APPNAME:-} == GSManager && $(id -un) == gsmfn_panel ]] || fail '飞牛应用身份不符，未继续执行。'
+    [[ ${TRIM_PKGETC:-} == /* && ${TRIM_PKGVAR:-} == /* ]] || fail '飞牛未提供应用配置或数据目录，未继续执行。'
+}
+
+load_paths() {
+    check_identity
+    APP_ETC=$(realpath -e -- "$TRIM_PKGETC") || fail '无法定位应用配置目录。'
+    APP_VAR=$(realpath -e -- "$TRIM_PKGVAR") || fail '无法定位应用数据目录。'
+    [[ -d $APP_ETC && -d $APP_VAR ]] || fail '飞牛应用配置或数据目录无效。'
+}
+
+reject_native_data() {
+    local path
+    for path in "$APP_ETC/gsmanager-install" "$APP_VAR/panel" "$APP_VAR/local-agent" "$APP_VAR/gsmanager-before-upgrade.tar"; do
+        [[ ! -e $path && ! -L $path ]] || fail '检测到旧原生版 GSManager 数据。Docker 一体版不会自动迁移或删除这些数据；请保留原包并先备份。'
+    done
+}

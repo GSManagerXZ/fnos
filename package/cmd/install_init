@@ -1,0 +1,14 @@
+#!/bin/bash
+set -euo pipefail
+source "$(dirname -- "$0")/common"
+[[ $(uname -m) == x86_64 ]] || fail '此应用包仅支持 x86_64 飞牛。'
+check_identity
+# 首装的预检可能早于应用目录创建；覆盖时还要核对已登记的位置。
+APP_ETC=$TRIM_PKGETC APP_VAR=$TRIM_PKGVAR reject_native_data
+if [[ ${TRIM_APP_STATUS:-} == UPGRADE ]]; then
+    APP_ETC=/var/apps/GSManager/etc APP_VAR=/var/apps/GSManager/var reject_native_data
+    [[ ( -f $TRIM_PKGETC/gsmanager-gateway && ! -L $TRIM_PKGETC/gsmanager-gateway ) ||
+        ( -f /var/apps/GSManager/etc/gsmanager-gateway && ! -L /var/apps/GSManager/etc/gsmanager-gateway ) ]] ||
+        fail '无法确认现有版本是 Docker 一体版，未允许覆盖更新。请保留原安装和数据。'
+fi
+wizard_panel_port=${wizard_panel_port:-${TRIM_SERVICE_PORT:-}} validate_ports

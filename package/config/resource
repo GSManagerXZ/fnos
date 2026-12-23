@@ -1,0 +1,3 @@
+{
+  "docker-project": { "projects": [{ "name": "gsmanager", "path": "docker" }] }
+}

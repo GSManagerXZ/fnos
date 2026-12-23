@@ -1,0 +1,30 @@
+services:
+  gsmanager:
+    image: '@IMAGE_REFERENCE@'
+    entrypoint: ["/usr/bin/tini", "--", "/fnos/target/fnos/gsm-fnos-setup"]
+    command: []
+    network_mode: host
+    cap_drop: [NET_RAW]
+    environment:
+      GSM_FNOS_PANEL_PORT: "${TRIM_SERVICE_PORT:?}"
+      GSM_PANEL_LISTEN: "0.0.0.0:${TRIM_SERVICE_PORT:?}"
+    restart: unless-stopped
+    stop_grace_period: 90s
+    volumes:
+      - type: bind
+        source: "${TRIM_APPDEST:?}"
+        target: /fnos/target
+        bind: {create_host_path: false}
+      - type: bind
+        source: "${TRIM_PKGETC:?}"
+        target: /fnos/etc
+        read_only: true
+        bind: {create_host_path: false}
+      - panel:/var/lib/gsm-panel
+      - node:/var/lib/gsm-node
+      - games:/data
+
+volumes:
+  panel: {name: gsmanager-panel, labels: {io.gsmanager.fnos: 'GSManager'}}
+  node: {name: gsmanager-node, labels: {io.gsmanager.fnos: 'GSManager'}}
+  games: {name: gsmanager-games, labels: {io.gsmanager.fnos: 'GSManager'}}

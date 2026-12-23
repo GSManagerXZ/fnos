@@ -1,0 +1,7 @@
+* text=auto
+/package/cmd/** text eol=lf
+/package/config/** text eol=lf
+/package/wizard/** text eol=lf
+/package/manifest text eol=lf
+/package/app/ui/config text eol=lf
+*.sh text eol=lf

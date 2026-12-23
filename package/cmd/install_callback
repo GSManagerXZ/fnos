@@ -1,0 +1,13 @@
+#!/bin/bash
+set -euo pipefail
+source "$(dirname -- "$0")/common"
+load_paths
+reject_native_data
+gateway_uid=$(id -u www-data) || fail '找不到飞牛统一网关账户，未启用初始化入口。'
+[[ $gateway_uid =~ ^[1-9][0-9]*$ && $gateway_uid != "$EUID" && $gateway_uid != 18600 ]] ||
+    fail '无法核实飞牛统一网关与应用运行身份隔离。'
+draft=$(mktemp -- "$APP_ETC/.gsmanager-gateway.XXXXXXXX") || fail '无法暂存网关配置，请检查应用目录后重试。'
+trap 'rm -f -- "$draft"' EXIT
+printf '%s\n' "$gateway_uid" > "$draft"
+chmod 0644 -- "$draft"
+mv -fT -- "$draft" "$APP_ETC/gsmanager-gateway" || fail '应用网关配置没有写入，请检查应用目录后重试。'

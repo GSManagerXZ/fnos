@@ -1,0 +1,15 @@
+{
+  ".url": {
+    "GSManager.Main": {
+      "title": "GSManager4.0 一站式综合开服面板",
+      "icon": "images/icon_{0}.png",
+      "type": "url",
+      "protocol": "",
+      "gatewayPrefix": "/app/GSManager/setup",
+      "gatewaySocket": "setup.sock",
+      "url": "/app/GSManager/setup",
+      "allUsers": false,
+      "control": { "accessPerm": "readonly" }
+    }
+  }
+}

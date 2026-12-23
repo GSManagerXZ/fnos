@@ -1,0 +1,5 @@
+{
+  "defaults": { "run-as": "package" },
+  "username": "gsmfn_panel",
+  "groupname": "gsmfn_panel"
+}

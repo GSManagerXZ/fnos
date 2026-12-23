@@ -1,0 +1,12 @@
+#!/bin/bash
+set -euo pipefail
+source "$(dirname -- "$0")/common"
+case ${1:-} in
+    start|stop) ;; # 由飞牛管理 Docker 项目，不直接操作 Engine。
+    status)
+        port=${TRIM_SERVICE_PORT:-}
+        valid_port "$port" && [[ -S ${TRIM_APPDEST:-/nonexistent}/setup.sock ]] &&
+            curl --noproxy '*' --fail --silent --max-time 3 --output /dev/null "http://127.0.0.1:$port/api/v1/health" || exit 3
+        ;;
+    *) fail '应用控制只支持启动、停止和状态查询。' ;;
+esac

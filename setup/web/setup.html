@@ -1,0 +1,357 @@
+{{/* GSManager 4 fnOS 首次设置网关页面。数据：State（setup|ready|retry）、Message、Username、CSRF、PanelPort（仅 ready 有效）；仅 ready 加载同源外置脚本，无内联脚本或外部资源。 */}}<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#eef1f5" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e141c" media="(prefers-color-scheme: dark)">
+<title>GSManager 管理员设置</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: #eef1f5;
+  --surface: #ffffff;
+  --text: #17212e;
+  --muted: #536173;
+  --border: #d5dce6;
+  --input-border: #8190a5;
+  --accent: #1f56c4;
+  --accent-hover: #1847a6;
+  --accent-active: #143b8a;
+  --accent-ink: #ffffff;
+  --focus: #1f56c4;
+  --aside-bg: #f3f6fa;
+  --aside-border: #e0e6ee;
+  --notice-bg: #fdf2f0;
+  --notice-border: #e7b5ad;
+  --notice-text: #7d1d14;
+  --ok-bg: #e4f3ec;
+  --ok-fg: #0e6b45;
+  --warn-bg: #fdf0d8;
+  --warn-fg: #8a4b00;
+  --selection-bg: #cfe0ff;
+  --selection-ink: #17212e;
+  --shadow: 0 1px 2px rgba(23, 33, 46, 0.05), 0 16px 40px -20px rgba(23, 33, 46, 0.22);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0e141c;
+    --surface: #151d27;
+    --text: #e8eef6;
+    --muted: #a5b3c5;
+    --border: #2a3645;
+    --input-border: #697b91;
+    --accent: #9cc0ff;
+    --accent-hover: #b3d0ff;
+    --accent-active: #85adf4;
+    --accent-ink: #0c1a33;
+    --focus: #9cc0ff;
+    --aside-bg: #1a2431;
+    --aside-border: #273444;
+    --notice-bg: #2a1717;
+    --notice-border: #6d3a36;
+    --notice-text: #ffc9c2;
+    --ok-bg: #143126;
+    --ok-fg: #7ddcae;
+    --warn-bg: #35290f;
+    --warn-fg: #ffcf7a;
+    --selection-bg: #2c4a7d;
+    --selection-ink: #e8eef6;
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 20px 48px -24px rgba(0, 0, 0, 0.7);
+  }
+}
+*, *::before, *::after { box-sizing: border-box; }
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", "Noto Sans CJK SC", sans-serif;
+  font-size: 1rem;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+::selection {
+  background: var(--selection-bg);
+  color: var(--selection-ink);
+}
+.page {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  padding: clamp(1rem, 4vw, 2rem) clamp(0.75rem, 4vw, 1.5rem);
+}
+.panel {
+  width: 100%;
+  max-width: 28rem;
+  padding: clamp(1.375rem, 5vw, 2rem);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  box-shadow: var(--shadow);
+  overflow-wrap: anywhere;
+}
+h1 {
+  margin: 0;
+  font-size: 1.625rem;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: 0.01em;
+  text-wrap: balance;
+}
+.lead {
+  margin: 0.625rem 0 0;
+  color: var(--muted);
+  font-size: 0.9375rem;
+  line-height: 1.7;
+  text-wrap: pretty;
+}
+.badge {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  margin-bottom: 1rem;
+  border-radius: 50%;
+}
+.badge svg {
+  display: block;
+  width: 1.25rem;
+  height: 1.25rem;
+}
+.badge--ok {
+  background: var(--ok-bg);
+  color: var(--ok-fg);
+}
+.badge--warn {
+  background: var(--warn-bg);
+  color: var(--warn-fg);
+}
+.notice {
+  margin: 1.125rem 0 0;
+  padding: 0.75rem 0.875rem;
+  background: var(--notice-bg);
+  border: 1px solid var(--notice-border);
+  border-radius: 0.625rem;
+  color: var(--notice-text);
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.65;
+}
+.form {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1.375rem;
+}
+.field {
+  min-width: 0;
+}
+.field label {
+  display: block;
+  margin-bottom: 0.375rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.field input {
+  display: block;
+  width: 100%;
+  min-height: 2.875rem;
+  padding: 0 0.875rem;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--input-border);
+  border-radius: 0.625rem;
+  font: inherit;
+  font-size: 1rem;
+  line-height: 1.4;
+  caret-color: var(--accent);
+  touch-action: manipulation;
+}
+.field input:hover {
+  border-color: var(--muted);
+}
+.field input:focus {
+  border-color: var(--focus);
+}
+.field input:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.field input:-webkit-autofill {
+  -webkit-text-fill-color: var(--text);
+  caret-color: var(--text);
+  box-shadow: 0 0 0 1000px var(--surface) inset;
+}
+.hint {
+  margin: 0.4375rem 0 0;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  line-height: 1.6;
+}
+.submit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 2.875rem;
+  margin-top: 0.25rem;
+  padding: 0.625rem 1rem;
+  color: var(--accent-ink);
+  background: var(--accent);
+  border: 1px solid var(--accent);
+  border-radius: 0.625rem;
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.3;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.submit:hover {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+.submit:active {
+  background: var(--accent-active);
+  border-color: var(--accent-active);
+}
+.submit:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+.next {
+  margin-top: 1.25rem;
+  padding: 0.875rem 1rem;
+  background: var(--aside-bg);
+  border: 1px solid var(--aside-border);
+  border-radius: 0.75rem;
+  color: var(--muted);
+  font-size: 0.875rem;
+  line-height: 1.7;
+}
+.next h2 {
+  margin: 0 0 0.125rem;
+  color: var(--text);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.6;
+  letter-spacing: 0.02em;
+}
+.next p {
+  margin: 0;
+}
+.next ol {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding-left: 1.375rem;
+}
+.next li {
+  padding-left: 0.125rem;
+}
+.next li::marker {
+  color: var(--muted);
+  font-weight: 600;
+}
+.foot {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  text-align: center;
+}
+@media (forced-colors: active) {
+  .panel, .next, .notice, .field input {
+    border-color: CanvasText;
+  }
+  .submit {
+    border-color: ButtonText;
+  }
+  .badge {
+    border: 1px solid CanvasText;
+  }
+}
+</style>
+</head>
+<body>
+<main class="page">
+  <section class="panel" aria-labelledby="page-title">
+{{if eq .State "setup"}}
+    <header>
+      <h1 id="page-title">设置 GSManager 管理员</h1>
+      <p class="lead">此页面用于创建 GSManager 4 的独立管理员账号，不是飞牛 NAS 账号。请不要填写 NAS 密码。</p>
+    </header>
+{{with .Message}}    <p class="notice" role="alert">{{.}}</p>
+{{end}}    <form class="form" method="post" action="/app/GSManager/setup" aria-labelledby="page-title">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <div class="field">
+        <label for="username">管理员用户名</label>
+        <input id="username" name="username" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required{{with .Username}} value="{{.}}"{{end}}>
+      </div>
+      <div class="field">
+        <label for="password">密码</label>
+        <input id="password" name="password" type="password" autocomplete="new-password" required aria-describedby="password-hint">
+        <p class="hint" id="password-hint">密码须为 12 到 128 个字符。请使用独立的强密码，可让浏览器密码管理器生成并保存。</p>
+      </div>
+      <div class="field">
+        <label for="confirm">确认密码</label>
+        <input id="confirm" name="confirm" type="password" autocomplete="new-password" required>
+      </div>
+      <button class="submit" type="submit">创建管理员账号</button>
+    </form>
+    <aside class="next" aria-labelledby="next-title">
+      <h2 id="next-title">接下来</h2>
+      <p>创建完成后，将自动在同一标签页进入原版管理网页，请使用刚设置的管理员账号登录。</p>
+    </aside>
+{{else if eq .State "ready"}}
+    <div class="badge badge--ok" aria-hidden="true">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M5.5 12.5l4.2 4.2L18.5 7.5"/></svg>
+    </div>
+    <header>
+      <h1 id="page-title">GSManager 管理员已就绪</h1>
+      <p class="lead">管理员账号已设置完成，无需再次设置。</p>
+    </header>
+{{with .Message}}    <p class="notice" role="alert">{{.}}</p>
+{{end}}    <aside class="next" aria-labelledby="next-title">
+      <h2 id="next-title">接下来</h2>
+      <p>正在同一标签页进入原版管理网页，请使用刚设置的管理员账号登录。若页面没有自动进入，请在同一浏览器中通过当前飞牛 NAS 地址的配置端口 <span translate="no">{{.PanelPort}}</span> 访问原版管理网页（http）。</p>
+    </aside>
+    <script src="/app/GSManager/setup/open.js" data-panel-port="{{.PanelPort}}" defer></script>
+{{else if eq .State "retry"}}
+    <div class="badge badge--warn" aria-hidden="true">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.75v5.5"/><path d="M12 16.25h.01"/></svg>
+    </div>
+    <header>
+      <h1 id="page-title">面板尚未启动</h1>
+      <p class="lead">管理员账号已经创建并保存，无需再次设置。</p>
+    </header>
+{{with .Message}}    <p class="notice" role="alert">{{.}}</p>
+{{end}}    <aside class="next" aria-labelledby="next-title">
+      <h2 id="next-title">接下来</h2>
+      <ol>
+        <li>返回飞牛应用中心，重试启用 GSManager 4。</li>
+        <li>启动后回到飞牛桌面，点击「GSManager 4」图标，打开原版管理网页并登录。</li>
+      </ol>
+    </aside>
+{{else}}
+    <header>
+      <h1 id="page-title">设置状态暂不可用</h1>
+      <p class="lead">请返回飞牛应用中心，重新打开 GSManager 4 的首次设置入口。</p>
+    </header>
+{{with .Message}}    <p class="notice" role="alert">{{.}}</p>
+{{end}}{{end}}  </section>
+  <p class="foot" translate="no">GSManager 4 · 飞牛 fnOS</p>
+</main>
+</body>
+</html>
