@@ -23,12 +23,13 @@ import (
 var pageSource string
 
 const (
-	panelUser = 18600
-	panelHome = "/var/lib/gsm-panel"
-	panelBin  = "/usr/local/bin/gsm-panel"
-	policy    = "/usr/local/bin/unsigned-plugins.lock"
-	socket    = "/fnos/target/setup.sock"
-	gateway   = "/fnos/etc/gsmanager-gateway"
+	panelUser  = 18600
+	panelHome  = "/var/lib/gsm-panel"
+	originFile = panelHome + "/fnos-public-origin"
+	panelBin   = "/usr/local/bin/gsm-panel"
+	policy     = "/usr/local/bin/unsigned-plugins.lock"
+	socket     = "/fnos/target/setup.sock"
+	gateway    = "/fnos/etc/gsmanager-gateway"
 )
 
 type gatewayListener struct {
@@ -107,12 +108,31 @@ func serve(uid uint32, port uint16) error {
 		// 密码只经匿名管道交给同身份面板进程，不进入参数、环境或日志。
 		command.Stdin = strings.NewReader(name + "\n" + password + "\n")
 		return command.Run() == nil
+	}, maintenance{
+		activeOrigin: os.Getenv("GSM_PANEL_PUBLIC_ORIGIN"), originPath: originFile,
+		adminCommand: func(ctx context.Context, id int64, password string) ([]adminAccount, error) {
+			accounts, err := panelAdminCommand(ctx, panelBin, id, password)
+			if err != nil && !errors.Is(err, errAdminMissing) && !errors.Is(err, errResetUnknown) {
+				fmt.Fprintln(os.Stderr, "飞牛管理入口无法与面板交互式维护命令完成预期握手。")
+			}
+			return accounts, err
+		},
+		validate: func(ctx context.Context, origin string) error {
+			err := checkPanelOrigin(ctx, origin)
+			if err != nil {
+				fmt.Fprintln(os.Stderr, "飞牛管理入口无法通过面板 check-network 核对配置。")
+			}
+			return err
+		},
+		audit: func(uid uint64, operation string, id int64, outcome string) {
+			fmt.Fprintf(os.Stderr, "飞牛应用维护：管理员 UID=%d 操作=%s 目标面板账号=%d 结果=%s\n", uid, operation, id, outcome)
+		},
 	})
 	if err != nil {
 		return err
 	}
 	server := &http.Server{Handler: handler, ReadHeaderTimeout: 4 * time.Second, ReadTimeout: 8 * time.Second,
-		WriteTimeout: 22 * time.Second, IdleTimeout: 15 * time.Second, MaxHeaderBytes: 16 << 10}
+		WriteTimeout: 42 * time.Second, IdleTimeout: 15 * time.Second, MaxHeaderBytes: 16 << 10}
 	return server.Serve(gatewayListener{unix, uid})
 }
 
@@ -193,6 +213,21 @@ func launch(port uint16) error {
 	_ = os.Setenv("GSM_PANEL_DATA_DIR", panelHome)
 	_ = os.Setenv("GSM_PANEL_IMAGE_MANAGED", "true")
 	_ = os.Setenv("HOME", panelHome)
+	// FPK 只管理部署时的外部来源。配置由面板账户读取，启动包装不以 root 打开卷内可写文件。
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	output, originErr := panelIdentity(ctx, os.Args[0], "read-origin").Output()
+	cancel()
+	origin, parseErr := normalizeOrigin(string(output))
+	if originErr != nil || parseErr != nil || string(output) != origin+"\n" {
+		fmt.Fprintln(os.Stderr, "无法读取飞牛外部访问地址；先使用默认内网地址启动，请从管理页核对应用配置。")
+		origin = ""
+	}
+	for _, setting := range originEnv(origin) {
+		key, value, _ := strings.Cut(setting, "=")
+		if err := os.Setenv(key, value); err != nil {
+			return err
+		}
+	}
 	l, err := bindGateway(socket, uid)
 	if err != nil {
 		return fmt.Errorf("无法初始化飞牛网关 Socket：%w", err)
@@ -203,8 +238,7 @@ func launch(port uint16) error {
 		return err
 	}
 	defer fd.Close()
-	setup := exec.Command("/usr/bin/setpriv", "--reuid=18600", "--regid=18600", "--clear-groups", "--no-new-privs",
-		os.Args[0], "serve-fd", strconv.FormatUint(uint64(uid), 10), strconv.Itoa(int(port)))
+	setup := panelIdentity(context.Background(), os.Args[0], "serve-fd", strconv.FormatUint(uint64(uid), 10), strconv.Itoa(int(port)))
 	setup.ExtraFiles = []*os.File{fd}
 	image := exec.Command("/usr/local/bin/gsm-container", "serve")
 	signals := make(chan os.Signal, 1)
@@ -241,6 +275,18 @@ func launch(port uint16) error {
 	return unexpected
 }
 
+func panelIdentity(ctx context.Context, binary string, args ...string) *exec.Cmd {
+	return exec.CommandContext(ctx, "/usr/bin/setpriv", append([]string{"--reuid=18600", "--regid=18600", "--clear-groups", "--no-new-privs", binary}, args...)...)
+}
+
+func checkPanelOrigin(ctx context.Context, origin string) error {
+	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+	command := exec.CommandContext(ctx, panelBin, "check-network")
+	command.Env = append(os.Environ(), originEnv(origin)...)
+	return command.Run()
+}
+
 func parsePort(value string) (uint16, error) {
 	port, err := strconv.ParseUint(value, 10, 16)
 	if err != nil || port < 1024 || port == 4941 {
@@ -250,6 +296,22 @@ func parsePort(value string) (uint16, error) {
 }
 
 func run() error {
+	if len(os.Args) == 2 && os.Args[1] == "read-origin" {
+		if os.Geteuid() != panelUser || os.Getegid() != panelUser {
+			return errors.New("外部访问地址只能由容器面板账户读取")
+		}
+		origin, err := readOrigin(originFile)
+		if err != nil {
+			return err
+		}
+		if origin != "" {
+			if err := checkPanelOrigin(context.Background(), origin); err != nil {
+				return errors.New("当前镜像无法确认已保存的外部访问地址")
+			}
+		}
+		_, err = fmt.Fprintln(os.Stdout, origin)
+		return err
+	}
 	if len(os.Args) == 4 && os.Args[1] == "serve-fd" {
 		uid, err := parseGatewayUID(os.Args[2])
 		if err != nil {

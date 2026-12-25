@@ -1,4 +1,4 @@
-// ready 态同源脚本：仅按当前主机和模板提供的端口进入原版面板，不读取查询参数或表单。
+// ready 态同源脚本：只为默认“进入面板”链接填入当前主机和面板端口，不自动导航、不读取查询参数或页面内容。
 (function () {
   "use strict";
 
@@ -14,6 +14,10 @@
   if (port < 1024 || port > 65535) {
     return;
   }
+  var link = document.getElementById("enter-panel");
+  if (!link || !link.hasAttribute("data-panel-default")) {
+    return;
+  }
   var host = location.hostname;
   if (!host) {
     return;
@@ -22,5 +26,5 @@
   if (host.indexOf(":") !== -1 && host.charAt(0) !== "[") {
     host = "[" + host + "]";
   }
-  location.replace("http://" + host + ":" + port + "/");
+  link.setAttribute("href", "http://" + host + ":" + port + "/");
 })();

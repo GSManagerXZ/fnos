@@ -5,12 +5,13 @@
 ## 包的组成
 
 - 应用中心按静态 Docker 资源托管 Compose。面板宿主端口由向导填写，Agent 固定监听 IPv4 回环 `4941`；游戏按各自配置监听 NAS 的实际地址和端口。
-- 复用现有一体镜像和三个独立持久卷。FPK 只附带 Linux AMD64 首次设置程序、脚本和资源，不携带原生面板或 Agent，不读取或迁移旧原生数据。
-- 首次设置通过内核核对 Unix 对端身份，仅接受飞牛的 root 转发进程或专用网关账号，再验证转发的管理员身份和 CSRF。设置进程以容器内面板 UID 运行，密码从匿名标准输入送给现有面板 `init-admin`。网络访问面板仍使用独立 GSManager 账号。
+- 复用现有一体镜像和三个独立持久卷。FPK 只附带 Linux AMD64 管理网关、脚本和资源，不携带原生面板或 Agent，不读取或迁移旧原生数据。
+- 管理网关通过内核核对 Unix 对端身份，仅接受飞牛的 root 转发进程或专用网关账号，再验证转发的管理员身份和 CSRF。网关以容器内面板 UID 运行；初始化和重置密码分别复用镜像的 `init-admin` 标准输入和 `reset-admin-password` 私有终端，不直接读写面板数据库。网络访问面板仍使用独立 GSManager 账号。
+- 外部访问来源使用面板卷内的 `fnos-public-origin` 保存，并经镜像原有 `check-network` 校验。启动时以面板 UID 读取，给使用中的面板提供现有环境变量，不由网关触发停机。兼容镜像必须保留上述维护命令、已知终端交互与来源配置；密码命令提示不匹配时不模拟写库，而是在管理页报告不可用或结果待查证。
 
 ## 构建
 
-1. 在 `setup/` 运行 `go test ./...`。设置 `CGO_ENABLED=0 GOOS=linux GOARCH=amd64`，用 `go build -trimpath` 构建首设程序。
+1. 在 `setup/` 运行 `go test ./...`。Linux 的 `TestPanelMaintenanceWithImageBinary` 可在隔离环境通过 `GSM_FNOS_TEST_PANEL` 指向原版面板程序，用临时数据验证终端重置、会话撤销和 HTTPS 来源。设置 `CGO_ENABLED=0 GOOS=linux GOARCH=amd64`，用 `go build -trimpath` 构建网关程序。
 2. 执行 `build.ps1`，提供 `-Version`、`-Setup`、`-SetupSHA256`、`-ChangeLog`，生成独立暂存目录。默认使用 `docker.io/xiaozhu674/gsmanager4:latest`；可通过 `-ImageReference` 指定带仓库的 `:latest`，不锁定镜像版本或摘要。
 3. 在 Linux 执行 `bash pack.sh <暂存目录> <官方 fnpack 路径>`，使用已导入的开发者身份，或指定 `--sign <证书路径> <私钥路径>`。私钥不得传输或写进暂存目录；`--nosign` 只用于开发。
 4. 独立核对签名、覆盖清单和 SHA-256；用最终包提取的脚本运行 `tests/lifecycle_context.sh`，在隔离 Engine 和飞牛应用中心核对[上架核对清单](REVIEW.md)。
