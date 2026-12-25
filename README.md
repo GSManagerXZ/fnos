@@ -11,8 +11,8 @@
 ## 构建
 
 1. 在 `setup/` 运行 `go test ./...`。设置 `CGO_ENABLED=0 GOOS=linux GOARCH=amd64`，用 `go build -trimpath` 构建首设程序。
-2. 执行 `build.ps1`，提供 `-Version`、`-ImageReference`（带注册表的实际 AMD64 分发摘要）、`-ImageCommit`、`-Setup`、`-SetupSHA256`、`-ChangeLog`，生成独立暂存目录。
+2. 执行 `build.ps1`，提供 `-Version`、`-Setup`、`-SetupSHA256`、`-ChangeLog`，生成独立暂存目录。默认使用 `docker.io/xiaozhu674/gsmanager4:latest`；可通过 `-ImageReference` 指定带仓库的 `:latest`，不锁定镜像版本或摘要。
 3. 在 Linux 执行 `bash pack.sh <暂存目录> <官方 fnpack 路径>`，使用已导入的开发者身份，或指定 `--sign <证书路径> <私钥路径>`。私钥不得传输或写进暂存目录；`--nosign` 只用于开发。
 4. 独立核对签名、覆盖清单和 SHA-256；用最终包提取的脚本运行 `tests/lifecycle_context.sh`，在隔离 Engine 和飞牛应用中心核对[上架核对清单](REVIEW.md)。
 
-飞牛应用中心展示的版本来自 FPK，不替换镜像内的 Panel、Agent 组件版本。按[飞牛上架流程](https://developer.fnnas.com/docs/quick-started/publish-application/)上传签名 FPK；商店截图是审核附件，在开发者中心单独添加，不放入 FPK。
+飞牛应用中心展示的版本来自 FPK，与镜像内的 Panel、Agent 组件版本分别维护。Compose 部署时向镜像仓库拉取当时的 `latest`；发布新镜像不会自行替换正在运行的容器。记录验收时实际拉到的镜像摘要与来源提交，用于核对，不写入运行配置。按[飞牛上架流程](https://developer.fnnas.com/docs/quick-started/publish-application/)上传签名 FPK；商店截图在开发者中心单独添加，不放入 FPK。

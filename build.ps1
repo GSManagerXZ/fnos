@@ -1,8 +1,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][ValidatePattern('^[0-9]+\.[0-9]+\.[0-9]+$')][string]$Version,
-    [Parameter(Mandatory)][ValidatePattern('^[a-z0-9][a-z0-9.:-]*/[a-z0-9._/-]+@sha256:[a-f0-9]{64}$')][string]$ImageReference,
-    [Parameter(Mandatory)][ValidatePattern('^[a-f0-9]{40}$')][string]$ImageCommit,
+    [ValidatePattern('\A[a-z0-9][a-z0-9.:-]*/[a-z0-9._/-]+:latest\z')][string]$ImageReference = 'docker.io/xiaozhu674/gsmanager4:latest',
     [Parameter(Mandatory)][string]$Setup,
     [Parameter(Mandatory)][ValidatePattern('^[a-fA-F0-9]{64}$')][string]$SetupSHA256,
     [Parameter(Mandatory)][ValidatePattern('^[^\r\n]+$')][string]$ChangeLog
@@ -35,7 +34,7 @@ New-Item -ItemType Directory -Path $payload | Out-Null
 Copy-Item -LiteralPath $setupPath -Destination (Join-Path $payload 'gsm-fnos-setup')
 $digest = $SetupSHA256.ToLowerInvariant()
 [IO.File]::WriteAllText((Join-Path $payload 'setup.sha256'), "$digest  gsm-fnos-setup`n")
-[IO.File]::WriteAllText((Join-Path $payload 'SOURCE.txt'), "Image: $ImageReference`nImage source: https://github.com/GSManagerXZ/GSManager4/tree/$ImageCommit`nThe image contains the Panel and Agent notices under /usr/share/doc/gsmanager4/.`nfnOS setup SHA-256: $digest`n")
+[IO.File]::WriteAllText((Join-Path $payload 'SOURCE.txt'), "Image: $ImageReference`nImage source: https://github.com/GSManagerXZ/GSManager4`nThe actual image source revision is recorded in its org.opencontainers.image.revision label.`nThe image contains the Panel and Agent notices under /usr/share/doc/gsmanager4/.`nfnOS setup SHA-256: $digest`n")
 foreach ($component in 'GSM-panel', 'GSM-agent') {
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot "..\$component\LICENSE") -Destination (Join-Path $payload "LICENSE-$component.txt")
 }

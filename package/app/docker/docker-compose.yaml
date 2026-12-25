@@ -1,6 +1,7 @@
 services:
   gsmanager:
     image: '@IMAGE_REFERENCE@'
+    pull_policy: always
     entrypoint: ["/usr/bin/tini", "--", "/fnos/target/fnos/gsm-fnos-setup"]
     command: []
     network_mode: host

@@ -34,7 +34,7 @@ done
     cd app/fnos || exit 1
     [[ $(wc -l < setup.sha256) == 1 ]] && grep -Eq '^[a-f0-9]{64}  gsm-fnos-setup$' setup.sha256 && sha256sum --strict --check setup.sha256
 ) || { echo '网关程序与摘要清单不符；未调用 fnpack。' >&2; exit 1; }
-grep -Eq "^    image: '[a-z0-9][a-z0-9.:-]*/[a-z0-9._/-]+@sha256:[a-f0-9]{64}'$" app/docker/docker-compose.yaml || { echo '一体镜像必须固定仓库摘要，未调用 fnpack。' >&2; exit 1; }
+grep -Eq "^    image: '[a-z0-9][a-z0-9.:-]*/[a-z0-9._/-]+:latest'$" app/docker/docker-compose.yaml || { echo '一体镜像必须使用带仓库的 latest 滚动标签，不得锁定版本或摘要；未调用 fnpack。' >&2; exit 1; }
 actual=$(find app cmd config wizard -type f -print | LC_ALL=C sort)
 expected=$(printf '%s\n' "${executable[@]}" "${readonly[@]}" | awk '/^(app|cmd|config|wizard)\//' | LC_ALL=C sort)
 [[ $actual == "$expected" ]] || { echo '暂存目录存在额外文件，未调用 fnpack。' >&2; exit 1; }
