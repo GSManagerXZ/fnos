@@ -12,8 +12,8 @@
 ## 构建
 
 1. 在 `setup/` 运行 `go test ./...`。Linux 的 `TestPanelMaintenanceWithImageBinary` 可在隔离环境通过 `GSM_FNOS_TEST_PANEL` 指向原版面板程序，用临时数据验证终端重置、会话撤销和 HTTPS 来源。设置 `CGO_ENABLED=0 GOOS=linux GOARCH=amd64`，用 `go build -trimpath` 构建网关程序。
-2. 执行 `build.ps1`，提供 `-Version`、`-Setup`、`-SetupSHA256`、`-ChangeLog`，生成独立暂存目录。默认使用 `docker.io/xiaozhu674/gsmanager4:latest`；可通过 `-ImageReference` 指定带仓库的 `:latest`，不锁定镜像版本或摘要。
+2. 执行 `build.ps1`，提供 `-Version`、`-Setup`、`-SetupSHA256`、`-ChangeLog`，生成独立暂存目录。默认使用 `docker.io/xiaozhu674/gameservermanager:latest`；可通过 `-ImageReference` 指定带仓库的 `:latest`，不锁定镜像版本或摘要。
 3. 在 Linux 执行 `bash pack.sh <暂存目录> <官方 fnpack 路径>`，使用已导入的开发者身份，或指定 `--sign <证书路径> <私钥路径>`。私钥不得传输或写进暂存目录；`--nosign` 只用于开发。
 4. 独立核对签名、覆盖清单和 SHA-256；用最终包提取的脚本运行 `tests/lifecycle_context.sh`，在隔离 Engine 和飞牛应用中心核对[上架核对清单](REVIEW.md)。
 
-飞牛应用中心展示的版本来自 FPK，与镜像内的 Panel、Agent 组件版本分别维护。Compose 部署时向镜像仓库拉取当时的 `latest`；发布新镜像不会自行替换正在运行的容器。记录验收时实际拉到的镜像摘要与来源提交，用于核对，不写入运行配置。按[飞牛上架流程](https://developer.fnnas.com/docs/quick-started/publish-application/)上传签名 FPK；商店截图在开发者中心单独添加，不放入 FPK。
+飞牛应用中心展示的版本来自 FPK，与镜像内的 Panel、Agent 组件版本分别维护。应用中心重新部署时，Compose 自动从包内指定的仓库拉取 `latest`；已经安装的旧 FPK 要用新签名 FPK 覆盖更新，单独拉新镜像不会切换旧包的仓库或替换运行中的容器。记录验收时实际拉到的镜像摘要与来源提交，用于核对，不写入运行配置。按[飞牛上架流程](https://developer.fnnas.com/docs/quick-started/publish-application/)上传签名 FPK；商店截图在开发者中心单独添加，不放入 FPK。
