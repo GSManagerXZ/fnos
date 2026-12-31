@@ -1,2 +1,9 @@
 #!/bin/bash
-exit 0
+set -euo pipefail
+source "$(dirname -- "$0")/common"
+load_docker_paths
+case ${wizard_config_panel_ipv6:-} in
+    keep) ;;
+    true|false) save_panel_ipv6 "$wizard_config_panel_ipv6" ;;
+    *) fail '未保存面板 IPv6 配置：设置值缺失或无效，请重新选择后重试。' ;;
+esac

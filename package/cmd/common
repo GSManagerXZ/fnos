@@ -13,6 +13,28 @@ validate_ports() {
     [[ $wizard_panel_port != 4941 ]] || fail '面板端口不能使用本机 Agent 的回环管理端口 4941。'
 }
 
+validate_panel_ipv6() {
+    case ${wizard_panel_ipv6:-} in
+        ''|false|true) ;;
+        *) fail '面板 IPv6 开关值无效，请重新选择后重试。' ;;
+    esac
+}
+
+save_panel_ipv6() (
+    flag=$APP_ETC/gsmanager-panel-ipv6
+    case $1 in
+        true)
+            draft=$(mktemp -- "$APP_ETC/.gsmanager-panel-ipv6.XXXXXXXX") || fail '无法暂存面板 IPv6 配置，请检查应用目录后重试。'
+            trap 'rm -f -- "$draft"' EXIT
+            mv -fT -- "$draft" "$flag" || fail '无法启用面板 IPv6：配置文件不可替换，请检查应用目录后重试。'
+            ;;
+        false)
+            rm -f -- "$flag" || fail '无法关闭面板 IPv6：配置文件不可删除，请检查应用目录后重试。'
+            ;;
+        *) fail '面板 IPv6 开关值无效，请重新选择后重试。' ;;
+    esac
+)
+
 check_identity() {
     [[ ${TRIM_APPNAME:-} == GSManager && $(id -un) == gsmfn_panel ]] || fail '飞牛应用身份不符，未继续执行。'
     [[ ${TRIM_PKGETC:-} == /* && ${TRIM_PKGVAR:-} == /* ]] || fail '飞牛未提供应用配置或数据目录，未继续执行。'
@@ -30,4 +52,11 @@ reject_native_data() {
     for path in "$APP_ETC/gsmanager-install" "$APP_VAR/panel" "$APP_VAR/local-agent" "$APP_VAR/gsmanager-before-upgrade.tar"; do
         [[ ! -e $path && ! -L $path ]] || fail '检测到旧原生版 GSManager 数据。Docker 一体版不会自动迁移或删除这些数据；请保留原包并先备份。'
     done
+}
+
+load_docker_paths() {
+    load_paths
+    reject_native_data
+    [[ -f $APP_ETC/gsmanager-gateway && ! -L $APP_ETC/gsmanager-gateway ]] ||
+        fail '无法确认现有版本是 Docker 一体版，未更改配置。请保留原安装和数据。'
 }

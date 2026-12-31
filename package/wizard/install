@@ -14,6 +14,20 @@
         ]
       },
       {
+        "type": "radio",
+        "field": "wizard_panel_ipv6",
+        "label": "面板 IPv6 监听",
+        "initValue": "false",
+        "options": [
+          { "label": "关闭（仅 IPv4，推荐）", "value": "false" },
+          { "label": "开启（IPv4 和 IPv6）", "value": "true" }
+        ]
+      },
+      {
+        "type": "tips",
+        "helpText": "面板 IPv6 监听默认关闭：面板只监听 IPv4，可通过 NAS 的局域网 IPv4 地址或已有的 HTTPS 反向代理（IPv4 接入）访问。明确开启后，面板将同时监听 IPv4 和 IPv6；公网能否访问取决于网络和防火墙，请避免将面板 HTTP 端口直接暴露到公网，远程访问优先使用 HTTPS 反向代理。此项只影响面板监听，不影响游戏和 Agent 的监听。"
+      },
+      {
         "type": "tips",
         "helpText": "应用使用宿主网络（host），游戏监听端口直接使用 NAS 的端口，不提供游戏端口映射设置。开服前请核对游戏所需端口是否与 NAS 上的其他服务冲突，并在防火墙中放行所需端口。GSManager Agent 管理口仅监听 127.0.0.1 的 4941 端口，不对外暴露；面板端口不能设为 4941。"
       },

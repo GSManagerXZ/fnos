@@ -85,3 +85,45 @@ func TestBindGatewayDoesNotReplaceLiveOrForeignPaths(t *testing.T) {
 	}
 	_ = replacement.Close()
 }
+
+func TestPanelListenerFollowsIPv6Choice(t *testing.T) {
+	for _, host := range []string{"0.0.0.0", "::"} {
+		t.Run(host, func(t *testing.T) {
+			flag := filepath.Join(t.TempDir(), "gsmanager-panel-ipv6")
+			if host == "::" {
+				if err := os.WriteFile(flag, nil, 0o600); err != nil {
+					t.Fatal(err)
+				}
+			}
+			network, address, err := panelListenAddress(flag, 0)
+			if err != nil || address != net.JoinHostPort(host, "0") || (network == "tcp4") != (host == "0.0.0.0") {
+				t.Fatalf("面板监听地址不符：%q %q %v", network, address, err)
+			}
+			listener, err := net.Listen(network, address)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer listener.Close()
+			_, port, err := net.SplitHostPort(listener.Addr().String())
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, target := range []string{"127.0.0.1", "::1"} {
+				conn, err := net.DialTimeout("tcp", net.JoinHostPort(target, port), time.Second)
+				if conn != nil {
+					_ = conn.Close()
+				}
+				if (err == nil) != (target == "127.0.0.1" || host == "::") {
+					t.Fatalf("监听 %s 时连接 %s 的结果不符：%v", host, target, err)
+				}
+			}
+		})
+	}
+	flag := filepath.Join(t.TempDir(), "gsmanager-panel-ipv6")
+	if err := os.Symlink("missing", flag); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := panelListenAddress(flag, 2080); err == nil {
+		t.Fatal("不应以无效配置开启 IPv6")
+	}
+}

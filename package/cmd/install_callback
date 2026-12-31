@@ -1,6 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 source "$(dirname -- "$0")/common"
+validate_panel_ipv6
 load_paths
 reject_native_data
 gateway_uid=$(id -u www-data) || fail '找不到飞牛统一网关账户，未启用初始化入口。'
@@ -11,3 +12,13 @@ trap 'rm -f -- "$draft"' EXIT
 printf '%s\n' "$gateway_uid" > "$draft"
 chmod 0644 -- "$draft"
 mv -fT -- "$draft" "$APP_ETC/gsmanager-gateway" || fail '应用网关配置没有写入，请检查应用目录后重试。'
+
+case ${wizard_panel_ipv6:-} in
+    true|false) save_panel_ipv6 "$wizard_panel_ipv6" ;;
+    '')
+        # 无向导值的覆盖保留此前明确开启的设置；首次安装仍默认关闭。
+        if [[ ${1:-} != --upgrade && ${TRIM_APP_STATUS:-} != UPGRADE ]]; then
+            save_panel_ipv6 false
+        fi
+        ;;
+esac

@@ -1,0 +1,30 @@
+[
+  {
+    "stepTitle": "设置 GSManager4.0 一站式综合开服面板",
+    "items": [
+      {
+        "type": "radio",
+        "field": "wizard_config_panel_ipv6",
+        "label": "面板 IPv6 监听",
+        "initValue": "keep",
+        "options": [
+          { "label": "保持不变", "value": "keep" },
+          { "label": "关闭（仅 IPv4，推荐）", "value": "false" },
+          { "label": "开启（IPv4 和 IPv6）", "value": "true" }
+        ]
+      },
+      {
+        "type": "tips",
+        "helpText": "「保持不变」仅表示本次不调整面板监听，不代表当前已开启或关闭。本页只设置面板监听，不更改端口、Agent 或游戏监听。"
+      },
+      {
+        "type": "tips",
+        "helpText": "保存后需在飞牛应用中心先停止 GSManager、再启动才会生效，运行中不会热切换。重启整个应用会中断本机游戏，请先停止游戏并保存存档。"
+      },
+      {
+        "type": "tips",
+        "helpText": "开启后，面板可能经 NAS 的公网 IPv6 地址直接访问；请避免直接暴露 HTTP 端口，远程访问建议使用 HTTPS 反向代理。"
+      }
+    ]
+  }
+]

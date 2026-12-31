@@ -25,7 +25,7 @@ case "$mode:$#" in
 esac
 cd -- "$stage"
 executable=(cmd/{main,install_init,install_callback,upgrade_init,upgrade_callback,uninstall_init,uninstall_callback,config_init,config_callback} app/fnos/gsm-fnos-setup)
-readonly=(manifest ICON.PNG ICON_256.PNG cmd/common config/{privilege,resource} wizard/{install,uninstall} app/ui/{config,images/icon_64.png,images/icon_256.png} app/docker/docker-compose.yaml app/fnos/{SOURCE.txt,setup.sha256,LICENSE-GSM-panel.txt,LICENSE-GSM-agent.txt})
+readonly=(manifest ICON.PNG ICON_256.PNG cmd/common config/{privilege,resource} wizard/{install,upgrade,uninstall,config} app/ui/{config,images/icon_64.png,images/icon_256.png} app/docker/docker-compose.yaml app/fnos/{SOURCE.txt,setup.sha256,LICENSE-GSM-panel.txt,LICENSE-GSM-agent.txt})
 for path in "${executable[@]}" "${readonly[@]}"; do
     [[ -f $path && ! -L $path ]] || { echo "暂存目录缺少有效文件：$path" >&2; exit 1; }
 done

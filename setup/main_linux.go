@@ -30,6 +30,7 @@ const (
 	policy     = "/usr/local/bin/unsigned-plugins.lock"
 	socket     = "/fnos/target/setup.sock"
 	gateway    = "/fnos/etc/gsmanager-gateway"
+	panelIPv6  = "/fnos/etc/gsmanager-panel-ipv6"
 )
 
 type gatewayListener struct {
@@ -190,6 +191,20 @@ func bindGateway(path string, uid uint32) (*net.UnixListener, error) {
 	return l, nil
 }
 
+func panelListenAddress(flag string, port uint16) (string, string, error) {
+	info, err := os.Lstat(flag)
+	network, host := "tcp4", "0.0.0.0"
+	if err == nil {
+		if !info.Mode().IsRegular() || info.Mode().Perm()&0o022 != 0 || info.Size() != 0 {
+			return "", "", errors.New("面板 IPv6 配置无效，请在飞牛应用中心重新选择")
+		}
+		network, host = "tcp", "::"
+	} else if !errors.Is(err, os.ErrNotExist) {
+		return "", "", fmt.Errorf("无法读取面板 IPv6 配置：%w", err)
+	}
+	return network, net.JoinHostPort(host, strconv.Itoa(int(port))), nil
+}
+
 func launch(port uint16) error {
 	if os.Geteuid() != 0 {
 		return errors.New("一体镜像须由容器初始化账户启动，再降权运行各组件")
@@ -198,11 +213,15 @@ func launch(port uint16) error {
 	if err != nil {
 		return err
 	}
-	checks := []string{fmt.Sprintf("0.0.0.0:%d", port), "127.0.0.1:4941"}
-	for _, addr := range checks {
-		listener, err := net.Listen("tcp4", addr)
+	network, listen, err := panelListenAddress(panelIPv6, port)
+	if err != nil {
+		return err
+	}
+	checks := [][2]string{{network, listen}, {"tcp4", "127.0.0.1:4941"}}
+	for _, check := range checks {
+		listener, err := net.Listen(check[0], check[1])
 		if err != nil {
-			return fmt.Errorf("无法监听宿主机端口 %s；请检查端口占用后重试：%w", addr, err)
+			return fmt.Errorf("无法监听宿主机端口 %s；请检查端口占用后重试：%w", check[1], err)
 		}
 		_ = listener.Close()
 	}
@@ -241,6 +260,11 @@ func launch(port uint16) error {
 	setup := panelIdentity(context.Background(), os.Args[0], "serve-fd", strconv.FormatUint(uint64(uid), 10), strconv.Itoa(int(port)))
 	setup.ExtraFiles = []*os.File{fd}
 	image := exec.Command("/usr/local/bin/gsm-container", "serve")
+	if network == "tcp4" {
+		// Go 的通用 TCP 监听会把 0.0.0.0 扩为双栈；显式前缀要求面板创建 IPv4 套接字。
+		listen = "tcp4://" + listen
+	}
+	image.Env = append(os.Environ(), "GSM_PANEL_LISTEN="+listen)
 	signals := make(chan os.Signal, 1)
 	signal.Notify(signals, syscall.SIGTERM, syscall.SIGINT)
 	defer signal.Stop(signals)

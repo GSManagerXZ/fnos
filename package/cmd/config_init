@@ -1,3 +1,4 @@
 #!/bin/bash
-# 首版不提供安装模式或端口的原地切换。
-exit 0
+set -euo pipefail
+source "$(dirname -- "$0")/common"
+load_docker_paths

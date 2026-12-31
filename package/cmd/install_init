@@ -12,3 +12,4 @@ if [[ ${TRIM_APP_STATUS:-} == UPGRADE ]]; then
         fail '无法确认现有版本是 Docker 一体版，未允许覆盖更新。请保留原安装和数据。'
 fi
 wizard_panel_port=${wizard_panel_port:-${TRIM_SERVICE_PORT:-}} validate_ports
+validate_panel_ipv6

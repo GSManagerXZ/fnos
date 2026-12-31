@@ -1,0 +1,21 @@
+[
+  {
+    "stepTitle": "升级 GSManager4.0 一站式综合开服面板",
+    "items": [
+      {
+        "type": "radio",
+        "field": "wizard_panel_ipv6",
+        "label": "面板 IPv6 监听",
+        "initValue": "false",
+        "options": [
+          { "label": "关闭（仅 IPv4，推荐）", "value": "false" },
+          { "label": "开启（IPv4 和 IPv6）", "value": "true" }
+        ]
+      },
+      {
+        "type": "tips",
+        "helpText": "面板 IPv6 监听默认关闭：面板只监听 IPv4，可通过 NAS 的局域网 IPv4 地址或已有的 HTTPS 反向代理（IPv4 接入）访问。明确开启后，面板将同时监听 IPv4 和 IPv6；公网能否访问取决于网络和防火墙，请避免将面板 HTTP 端口直接暴露到公网，远程访问优先使用 HTTPS 反向代理。此页只设置面板监听，不收集或更改原端口；不影响游戏和 Agent 的监听。"
+      }
+    ]
+  }
+]
