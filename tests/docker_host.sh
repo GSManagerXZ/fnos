@@ -53,8 +53,9 @@ fail_curl() { if "$@" >/dev/null 2>&1; then printf '%s\n' '意外访问了失败
 ready
 id=$("${compose[@]}" ps -q gsmanager)
 docker inspect "$id" | jq -e --arg mode "$network_mode" '.[0] | .HostConfig.NetworkMode == $mode and (.HostConfig.PortBindings | length == 0) and (.HostConfig.Privileged | not) and ([.Mounts[] | select(.Type == "volume") | .Destination] | sort == ["/data","/var/lib/gsm-node","/var/lib/gsm-panel"])' >/dev/null
+[[ $(docker exec "$id" stat -c '%u:%a' /etc/gsm /etc/gsm/file-manager /run/gsm-file-manager /var/lib/gsm-node/container-files) == $'0:755\n0:755\n0:755\n0:755' ]]
 "${in_network[@]}" ss -Hltn | grep '127\.0\.0\.1:4941 ' >/dev/null
-fail_curl "${request[@]}" --fail
+fail_curl setpriv --reuid=65534 --regid=65534 --clear-groups "${request[@]}" --fail
 normal=(curl --noproxy '*' -fsS --unix-socket ./setup.sock -H 'X-Trim-Userid: 1001' -H 'X-Trim-Isadmin: false' "$endpoint")
 fail_curl setpriv --reuid="$gateway" --regid="$group" --clear-groups "${normal[@]}"
 csrf=$(web --fail | sed -nE 's/.*name="csrf" value="([0-9a-f]{64})".*/\1/p')
@@ -65,7 +66,7 @@ status=$(printf 'csrf=%s&username=fnos-fixture&password=%s&confirm=%s' "$csrf" "
 [[ $status == 303 ]]
 "${in_network[@]}" curl -fsS "$health" | jq -e '.initialized == true' >/dev/null
 page=$(web --fail)
-[[ $page == *'/open.js'* && $page != *'name="password"'* ]]
+[[ $page == *'/open.js'* && $page == *'id="enter-panel"'* && $page != *'id="password"'* ]]
 printf '{"username":"fnos-fixture","password":"%s"}' "$password" |
     "${in_network[@]}" curl -fsS -H 'Origin: http://127.0.0.1:2080' -H 'Content-Type: application/json' --data-binary @- http://127.0.0.1:2080/api/v1/auth/login >/dev/null
 before=$(docker exec "$id" setpriv --reuid=18601 --regid=18610 --clear-groups /opt/gsm/gsm-agent --state /var/lib/gsm-node/state health | jq -er .nodeId)

@@ -225,6 +225,9 @@ func launch(port uint16) error {
 		}
 		_ = listener.Close()
 	}
+	if err := prepareAgentDirs("/"); err != nil {
+		return fmt.Errorf("准备容器 Agent 管理目录失败；请核对报错路径后重试：%w", err)
+	}
 	if err := os.WriteFile(policy, []byte("locked-v1\n"), 0o644); err != nil {
 		return fmt.Errorf("写入容器内签名插件策略失败：%w", err)
 	}
